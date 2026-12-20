@@ -1,20 +1,18 @@
 {
-  "version": "1.0.44",
+  "version": "1.0.45",
   "rc": 1,
-  "branch": "rc/1.0.44-rc.1",
-  "baseMaster": "89a2d436a927721aeb34f267d0c41c97205e088b",
-  "baseTag": "v1.0.43",
+  "branch": "rc/1.0.45-rc.1",
+  "baseMaster": "bb3a3631026e61c4cd23665cffc4304cc245b12d",
+  "baseTag": "v1.0.44",
   "tasks": [
-    1761
+    55
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/ui-logistic",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-logistic": "c2c54e0765241e1332b2ef3d67eef80d1c8f4bed"
+    "ControleOnline/ui-logistic": "e588116c9e678339fb53ee126764a619cbc91512"
   },
   "sources": {
-    "versão de produção v1.0.42": "fee34feb0ab9fe97b2b8e7ee4adaf9a28aa69a4e",
-    "staging": "1303fa631353b36be922fe8cd038890e2faddfec",
-    "dev": "b9fbfc0ce54dcc24709d72e0289b029f25edb73e"
+    "task-55": "7e29f82334ca602437bc36cf46170296f42a1198"
   }
 }
