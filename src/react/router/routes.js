@@ -21,6 +21,9 @@ import {NfcePage, NfePage, NfsePage} from '@controleonline/ui-logistic/src/react
 import NfceEmitPage from '@controleonline/ui-logistic/src/react/pages/fiscal/NfceEmitPage';
 import NfeEmitPage from '@controleonline/ui-logistic/src/react/pages/fiscal/NfeEmitPage';
 import NfseEmitPage from '@controleonline/ui-logistic/src/react/pages/fiscal/NfseEmitPage';
+import FulfillmentShipmentsPage from '@controleonline/ui-logistic/src/react/pages/fulfillment/FulfillmentShipmentsPage';
+import FulfillmentShipmentFormPage from '@controleonline/ui-logistic/src/react/pages/fulfillment/FulfillmentShipmentFormPage';
+import FulfillmentShipmentDetailPage from '@controleonline/ui-logistic/src/react/pages/fulfillment/FulfillmentShipmentDetailPage';
 import FiscalDocumentDetailPage from '@controleonline/ui-logistic/src/react/pages/fiscal/FiscalDocumentDetailLayout';
 
 export const WrappedOrderLogistics = ({navigation, route}) => {
@@ -307,6 +310,25 @@ const logisticRoutes = [
     component: NfseEmitPage,
     options: {headerShown: true, showBottomCart: false, showBottomToolBar: true, showCompanyFilter: false, title: 'Emitir NFS-e'},
     path: 'nfse/emit',
+  },
+  {
+    // Fulfillment shipments of any marketplace (ui-logistic#59): in progress, processed and Mercado Livre history.
+    name: 'FulfillmentShipmentsPage',
+    component: FulfillmentShipmentsPage,
+    options: {headerShown: true, showBottomCart: false, showBottomToolBar: true, showCompanyFilter: true, companyFilterMode: 'icon', title: 'Envios para fulfillment'},
+    path: 'fulfillment/shipments',
+  },
+  {
+    name: 'FulfillmentShipmentFormPage',
+    component: FulfillmentShipmentFormPage,
+    options: {headerShown: true, showBottomCart: false, showBottomToolBar: true, showCompanyFilter: false, title: 'Novo envio para fulfillment'},
+    path: 'fulfillment/shipments/new',
+  },
+  {
+    name: 'FulfillmentShipmentDetailPage',
+    component: FulfillmentShipmentDetailPage,
+    options: {headerShown: true, showBottomCart: false, showBottomToolBar: true, showCompanyFilter: false, title: 'Envio para fulfillment'},
+    path: 'fulfillment/shipments/detail',
   },
 ];
 
