@@ -1,18 +1,36 @@
 {
-  "version": "1.0.45",
+  "version": "1.0.46",
   "rc": 1,
-  "branch": "rc/1.0.45-rc.1",
-  "baseMaster": "bb3a3631026e61c4cd23665cffc4304cc245b12d",
-  "baseTag": "v1.0.44",
+  "branch": "rc/1.0.46-rc.1",
+  "baseMaster": "915ead0885e4ff255b412cbd4cc38d242c95cfb6",
+  "baseTag": "v1.0.45",
+  "baseStaging": "8b7f7fc4c216c19679123c2dfbe73e46b85c8baa",
   "tasks": [
-    55
+    59
   ],
   "taskRepository": "ControleOnline/ui-logistic",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-logistic": "e588116c9e678339fb53ee126764a619cbc91512"
+    "ControleOnline/ui-logistic": "b996f992d668b07f93cdf8d4e5ddb1c4541e16c4"
   },
   "sources": {
-    "task-55": "7e29f82334ca602437bc36cf46170296f42a1198"
-  }
+    "task-59": "e251e55929db9b52e7d9277e2509315dcaaa44a7"
+  },
+  "preserves": "rc/1.0.45-rc.1 (staging: ui-logistic#55)",
+  "preservedTasks": [
+    55
+  ],
+  "crossRepoTasks": [
+    "ControleOnline/api-platform-integration#461 (API de envios para fulfillment, rc/1.0.103-rc.11)"
+  ],
+  "validation": {
+    "rc1": "Staging (rc/1.0.45-rc.1) + cherry-pick -x apenas da task ui-logistic#59 (PR #60 em dev) e package.json 1.0.46. Tela Envios para fulfillment (rotas FulfillmentShipments*, PDFs com pdf-lib). Testes jest fulfillmentShipments + fulfillmentDocuments 19/19; source-policy verde no PR."
+  },
+  "integration": [
+    {
+      "task": 59,
+      "source": "task-59 @270570c (cherry-pick -x; PR #60 em dev)",
+      "result": "b996f992d668b07f93cdf8d4e5ddb1c4541e16c4"
+    }
+  ]
 }
