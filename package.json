@@ -1,6 +1,6 @@
 {
   "name": "@controleonline/ui-logistic",
-  "version": "1.0.45",
+  "version": "1.0.46",
   "author": "Controle Online",
   "description": "Controle Online Quote Quasar UI Component",
   "license": "MIT",
@@ -21,6 +21,7 @@
     "@controleonline/ui-default": "*",
     "@controleonline/ui-layout": "*",
     "@controleonline/ui-orders": "*",
-    "@controleonline/ui-people": "*"
+    "@controleonline/ui-people": "*",
+    "pdf-lib": "^1.17.1"
   }
 }

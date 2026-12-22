@@ -10,6 +10,7 @@
 | Página | Destino |
 | --- | --- |
 | Recebíveis do motoboy / Pagamentos a motoboys | `docs/technical/Recebiveis-Motoboy-e-Pagamentos.md` |
+| Envios para fulfillment (ML Full e outros marketplaces) | `docs/technical/Envios-Fulfillment.md` |
 
 ## Documentação (navegação humana)
 
