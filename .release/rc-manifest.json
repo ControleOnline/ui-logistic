@@ -1,22 +1,20 @@
 {
-  "version": "1.0.46",
+  "version": "1.0.48",
   "rc": 1,
-  "branch": "rc/1.0.46-rc.1",
+  "branch": "rc/1.0.48-rc.1",
   "baseMaster": "915ead0885e4ff255b412cbd4cc38d242c95cfb6",
-  "baseTag": "v1.0.45",
-  "baseStaging": "8b7f7fc4c216c19679123c2dfbe73e46b85c8baa",
+  "baseTag": "v1.0.46",
+  "baseStaging": "14b417d05204563d447d1f59f80dc951407facb4",
   "tasks": [
-    59
+    534,
+    145
   ],
-  "taskRepository": "ControleOnline/ui-logistic",
+  "taskRepository": "ControleOnline/api-platform-integration",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-logistic": "b996f992d668b07f93cdf8d4e5ddb1c4541e16c4"
+    "ControleOnline/ui-logistic": "63966c831211a10aa80dce4125e0186a79c2e78a"
   },
-  "sources": {
-    "task-59": "e251e55929db9b52e7d9277e2509315dcaaa44a7"
-  },
-  "preserves": "rc/1.0.45-rc.1 (staging: ui-logistic#55)",
+  "preserves": "v1.0.46 (rc/1.0.46-rc.1, ui-logistic#59, em produção no app-community 1.10.309)",
   "preservedTasks": [
     55
   ],
@@ -32,5 +30,16 @@
       "source": "task-59 @270570c (cherry-pick -x; PR #60 em dev)",
       "result": "b996f992d668b07f93cdf8d4e5ddb1c4541e16c4"
     }
-  ]
+  ],
+  "composition": {
+    "task-534": [
+      "59525b0",
+      "ed02a6d"
+    ],
+    "task-145": [
+      "8f00ca8",
+      "41774fd"
+    ]
+  },
+  "policy": "ordem Luiz 26/12 18:22 (bloco 3 Jagunços/ML); agents-brain-community#649"
 }

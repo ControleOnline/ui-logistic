@@ -150,7 +150,10 @@ export const buildBoxLabelsPdf = async (shipment, boxes) => {
     y -= 70;
     page.drawText(fit(bold, 14, `Envio ${label.code}`, width), {x: pad, y, size: 14, font: bold, color: BLACK});
     y -= 12;
-    drawBarcode(page, label.code, pad, y - 60, width, 56);
+    drawBarcode(page, label.scanCode || label.code, pad, y - 60, width, 56);
+    if (label.scanCode) {
+      page.drawText(label.scanCode, {x: pad, y: y - 69, size: 7, font: regular, color: GRAY});
+    }
     y -= 80;
     page.drawText(fit(regular, 10, `Destino: ${label.destination}`, width), {x: pad, y, size: 10, font: regular, color: BLACK});
     y -= 16;
@@ -170,6 +173,31 @@ export const canPrintDocuments = () =>
 /** Opens the browser print dialog for the PDF bytes (web). Falls back to a new tab when the frame cannot print. */
 export const printPdf = bytes => {
   const url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
+  if (printFrame) {
+    printFrame.remove();
+    printFrame = null;
+  }
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  Object.assign(frame.style, {position: 'fixed', right: '0', bottom: '0', width: '0', height: '0', border: '0'});
+  frame.onload = () => {
+    try {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    } catch {
+      window.open(url, '_blank');
+    }
+  };
+  frame.src = url;
+  document.body.appendChild(frame);
+  printFrame = frame;
+};
+
+/** Opens the browser print dialog for an HTML document (the courier term rendered by the contract model). */
+export const printHtml = html => printPdfLike(new Blob([String(html || '')], {type: 'text/html'}));
+
+const printPdfLike = blob => {
+  const url = URL.createObjectURL(blob);
   if (printFrame) {
     printFrame.remove();
     printFrame = null;
