@@ -21,6 +21,7 @@ export const MARKETPLACES_FALLBACK = [
 export const STAGES = Object.freeze({
   created: {label: 'Criado', tone: 'info'},
   preparing: {label: 'Em preparação', tone: 'warning'},
+  awaiting_pickup: {label: 'Aguardando coleta', tone: 'warning'},
   in_transit: {label: 'Em trânsito', tone: 'warning'},
   awaiting_receipt: {label: 'Aguardando recebimento', tone: 'warning'},
   received: {label: 'Recebido', tone: 'success'},
@@ -29,8 +30,9 @@ export const STAGES = Object.freeze({
 });
 
 const FLOW = {
-  created: ['preparing', 'in_transit', 'awaiting_receipt'],
-  preparing: ['in_transit', 'awaiting_receipt'],
+  created: ['preparing', 'awaiting_pickup', 'in_transit', 'awaiting_receipt'],
+  preparing: ['awaiting_pickup', 'in_transit', 'awaiting_receipt'],
+  awaiting_pickup: ['in_transit', 'awaiting_receipt'],
   in_transit: ['awaiting_receipt'],
   awaiting_receipt: [],
 };
@@ -182,4 +184,68 @@ export const mergeReceipts = (current, incoming) => {
 export const errorMessage = error => {
   const body = error?.body && typeof error.body === 'object' ? error.body : {};
   return body.message || error?.message || '';
+};
+
+// Pickup, destination center and transfer NF-e of a Full shipment (api-platform-integration#534).
+export const TRANSPORTS = Object.freeze({
+  marketplace_pickup: 'Coleta do marketplace',
+  own_delivery: 'Envio próprio até o centro',
+});
+
+const onlyDigits = value => String(value ?? '').replace(/\D/g, '');
+
+/** Form values of the logistics/NF-e card, from the shipment the API returned. */
+export const logisticsForm = shipment => {
+  const logistics = shipment?.logistics || {};
+  const invoice = shipment?.invoice || {};
+  return {
+    pickup_date: logistics.pickup_date || '',
+    pickup_window: logistics.pickup_window || '',
+    origin: logistics.origin || '',
+    destination_center: logistics.destination_center || '',
+    transport: logistics.transport || '',
+    volumes: logistics.volumes ? String(logistics.volumes) : '',
+    number: invoice.number || '',
+    series: invoice.series || '',
+    key: invoice.key || '',
+    protocol: invoice.protocol || '',
+  };
+};
+
+/** PATCH body of the card, or {error} with the message to show. Empty fields clear the value. */
+export const logisticsPayload = form => {
+  const date = String(form.pickup_date || '').trim();
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return {error: 'Data da coleta no formato AAAA-MM-DD.'};
+  const volumes = onlyDigits(form.volumes);
+  if (volumes && (Number(volumes) < 1 || Number(volumes) > 500)) return {error: 'Volumes de 1 a 500.'};
+  const key = onlyDigits(form.key);
+  if (key && key.length !== 44) return {error: 'A chave da NF-e tem 44 dígitos.'};
+  return {
+    logistics: {
+      pickup_date: date || null,
+      pickup_window: String(form.pickup_window || '').trim() || null,
+      origin: String(form.origin || '').trim() || null,
+      destination_center: String(form.destination_center || '').trim() || null,
+      transport: TRANSPORTS[form.transport] ? form.transport : null,
+      volumes: volumes ? Number(volumes) : null,
+    },
+    invoice: {
+      number: onlyDigits(form.number) || null,
+      series: onlyDigits(form.series) || null,
+      key: key || null,
+      protocol: onlyDigits(form.protocol) || null,
+    },
+  };
+};
+
+/** One line for the header: pickup date, transport and destination center. */
+export const logisticsSummary = shipment => {
+  const logistics = shipment?.logistics || {};
+  const parts = [];
+  if (logistics.pickup_date) parts.push(`coleta ${logistics.pickup_date.split('-').reverse().join('/')}${logistics.pickup_window ? ` ${logistics.pickup_window}` : ''}`);
+  if (logistics.transport) parts.push(TRANSPORTS[logistics.transport] || logistics.transport);
+  if (logistics.origin) parts.push(`sai de ${logistics.origin}`);
+  if (logistics.destination_center) parts.push(`para ${logistics.destination_center}`);
+  if (logistics.volumes) parts.push(`${logistics.volumes} volume(s)`);
+  return parts.join(' · ');
 };

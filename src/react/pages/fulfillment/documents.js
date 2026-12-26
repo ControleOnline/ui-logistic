@@ -150,7 +150,10 @@ export const buildBoxLabelsPdf = async (shipment, boxes) => {
     y -= 70;
     page.drawText(fit(bold, 14, `Envio ${label.code}`, width), {x: pad, y, size: 14, font: bold, color: BLACK});
     y -= 12;
-    drawBarcode(page, label.code, pad, y - 60, width, 56);
+    drawBarcode(page, label.scanCode || label.code, pad, y - 60, width, 56);
+    if (label.scanCode) {
+      page.drawText(label.scanCode, {x: pad, y: y - 69, size: 7, font: regular, color: GRAY});
+    }
     y -= 80;
     page.drawText(fit(regular, 10, `Destino: ${label.destination}`, width), {x: pad, y, size: 10, font: regular, color: BLACK});
     y -= 16;
