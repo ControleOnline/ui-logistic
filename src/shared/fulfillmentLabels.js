@@ -83,14 +83,20 @@ export const boxCount = value => {
   return Number.isInteger(count) && count >= 1 && count <= MAX_BOXES ? count : null;
 };
 
+/**
+ * Box labels. When the shipment has its volumes saved, the API returns scannable codes FULL-<id>-<n>-<total>
+ * (api-platform-integration#534): the barcode carries that code, so scanning a box shows its shipment and NF-e.
+ */
 export const boxLabels = (shipment, boxes) => {
-  const total = boxCount(boxes);
+  const saved = Array.isArray(shipment?.volume_labels) ? shipment.volume_labels : [];
+  const total = saved.length ? saved.length : boxCount(boxes);
   if (!total) return [];
   const totals = packingListTotals(shipment);
   return Array.from({length: total}, (_, index) => ({
     box: index + 1,
     boxes: total,
     shipmentId: shipment.id,
+    scanCode: saved[index]?.code || null,
     code: shipment.external_code || `ENVIO-${shipment.id}`,
     marketplace: shipment.marketplace_name,
     destination: shipment.destination || '',
