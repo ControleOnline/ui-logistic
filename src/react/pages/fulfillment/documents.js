@@ -193,6 +193,31 @@ export const printPdf = bytes => {
   printFrame = frame;
 };
 
+/** Opens the browser print dialog for an HTML document (the courier term rendered by the contract model). */
+export const printHtml = html => printPdfLike(new Blob([String(html || '')], {type: 'text/html'}));
+
+const printPdfLike = blob => {
+  const url = URL.createObjectURL(blob);
+  if (printFrame) {
+    printFrame.remove();
+    printFrame = null;
+  }
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  Object.assign(frame.style, {position: 'fixed', right: '0', bottom: '0', width: '0', height: '0', border: '0'});
+  frame.onload = () => {
+    try {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    } catch {
+      window.open(url, '_blank');
+    }
+  };
+  frame.src = url;
+  document.body.appendChild(frame);
+  printFrame = frame;
+};
+
 /** Saves the PDF as a file (web): the printer dialog is not always what the user wants for labels. */
 export const downloadPdf = (bytes, name) => {
   const url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
