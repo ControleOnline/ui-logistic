@@ -93,7 +93,9 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
   };
 
   const field = (name, label, props = {}) => (
-    <TextInput
+    <View key={name}>
+      <Text style={[styles.lineMeta, {color: colors.textSecondary}]}>{label}</Text>
+      <TextInput
       testID={`fulfillment-${name}`}
       accessibilityLabel={label}
       placeholder={label}
@@ -102,7 +104,8 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
       onChangeText={value => setForm(previous => ({...previous, [name]: value}))}
       style={[styles.input, {borderColor: colors.border, color: colors.text, backgroundColor: colors.surface}]}
       {...props}
-    />
+      />
+    </View>
   );
 
   const confirmReceipt = () => {
