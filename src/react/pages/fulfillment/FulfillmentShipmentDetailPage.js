@@ -17,6 +17,8 @@ import {
   stageMeta,
   STAGES,
   TRANSPORTS,
+  courierPayload,
+  termState,
 } from '@controleonline/ui-logistic/src/shared/fulfillmentShipments';
 import {boxCount, productLabels} from '@controleonline/ui-logistic/src/shared/fulfillmentLabels';
 import {
@@ -25,6 +27,7 @@ import {
   buildProductLabelsPdf,
   canPrintDocuments,
   downloadPdf,
+  printHtml,
   printPdf,
 } from './documents';
 import useFulfillmentPalette from './palette';
@@ -48,6 +51,8 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
   const [busy, setBusy] = useState('');
   const [feedback, setFeedback] = useState({tone: 'info', text: ''});
   const [form, setForm] = useState(logisticsForm(null));
+  const [courier, setCourier] = useState({name: '', cpf: '', plate: ''});
+  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
 
   const load = useCallback(async () => {
     if (!companyId || !id) return;
@@ -90,6 +95,36 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
     const body = logisticsPayload(form);
     if (body.error) return setFeedback({tone: 'error', text: body.error});
     patch(body, 'Coleta e NF-e salvas.');
+  };
+
+  const generateTerm = async () => {
+    const body = courierPayload(courier);
+    if (body.error) return setFeedback({tone: 'error', text: body.error});
+    setBusy('term');
+    setFeedback({tone: 'info', text: ''});
+    try {
+      const payload = await api.fetch(`${FULFILLMENT_BASE}/shipments/${id}/term`, {method: 'POST', body: {provider_id: companyId, ...body}});
+      setConfirmRegenerate(false);
+      await load();
+      setFeedback({tone: 'success', text: `Termo pronto (versão ${payload?.term?.version || 1}).`});
+      if (canPrintDocuments() && payload?.html) printHtml(payload.html);
+    } catch (error) {
+      setFeedback({tone: 'error', text: errorMessage(error) || 'Não foi possível gerar o termo.'});
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const printTerm = async () => {
+    setBusy('term');
+    try {
+      const payload = await api.fetch(`${FULFILLMENT_BASE}/shipments/${id}/term`, {params: {provider_id: companyId}});
+      printHtml(payload.html);
+    } catch (error) {
+      setFeedback({tone: 'error', text: errorMessage(error) || 'Não foi possível abrir o termo.'});
+    } finally {
+      setBusy('');
+    }
   };
 
   const field = (name, label, props = {}) => (
@@ -295,6 +330,56 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
         ) : (
           <Text style={[styles.cardText, {color: colors.textSecondary}]}>A impressão dos documentos está disponível na versão web (gerente). Abra este envio no navegador.</Text>
         )}
+
+        <Text style={[styles.cardTitle, {color: colors.text}]}>Termo de coleta do entregador</Text>
+        {(() => {
+          const term = termState(shipment);
+          return (
+            <View testID="fulfillment-term">
+              <View style={styles.headerRow}>
+                <Badge label={term.version ? `${term.label} · versão ${term.version}` : term.label} tone={term.tone} colors={colors} />
+              </View>
+              {term.key === 'no_invoice' ? (
+                <Notice colors={colors} tone="warning" title="Falta a NF-e de transferência">
+                  <Text style={[styles.cardText, {color: colors.text}]}>Preencha a NF-e no card "Coleta e NF-e de transferência" para gerar o termo.</Text>
+                </Notice>
+              ) : null}
+              <Text style={[styles.cardText, {color: colors.textSecondary}]}>Entregador (opcional; em branco, o termo sai com linhas para preencher à mão).</Text>
+              {[['name', 'Nome do entregador', 'default'], ['cpf', 'CPF', 'number-pad'], ['plate', 'Placa do veículo', 'default']].map(([key, label, keyboardType]) => (
+                <TextInput
+                  key={key}
+                  testID={`fulfillment-courier-${key}`}
+                  accessibilityLabel={label}
+                  placeholder={label}
+                  placeholderTextColor={colors.textSecondary}
+                  keyboardType={keyboardType}
+                  autoCapitalize={key === 'plate' ? 'characters' : 'words'}
+                  value={courier[key]}
+                  onChangeText={value => setCourier(previous => ({...previous, [key]: value}))}
+                  style={[styles.input, {borderColor: colors.border, color: colors.text, backgroundColor: colors.surface}]}
+                />
+              ))}
+              <View style={styles.actions}>
+                {term.key === 'empty' || term.key === 'no_invoice' ? (
+                  <Button label={busy === 'term' ? 'Gerando…' : 'Gerar termo'} colors={colors} disabled={!term.canGenerate || Boolean(busy)} onPress={generateTerm} testID="fulfillment-term-generate" />
+                ) : (
+                  <>
+                    {printable ? <Button label="Ver e imprimir" colors={colors} disabled={Boolean(busy)} onPress={printTerm} testID="fulfillment-term-print" /> : null}
+                    {confirmRegenerate ? (
+                      <>
+                        <Button label="Confirmar: gerar nova versão" kind="secondary" colors={colors} disabled={!term.canGenerate || Boolean(busy)} onPress={generateTerm} testID="fulfillment-term-regenerate-confirm" />
+                        <Button label="Voltar" kind="secondary" colors={colors} onPress={() => setConfirmRegenerate(false)} />
+                      </>
+                    ) : (
+                      <Button label="Gerar de novo" kind="secondary" colors={colors} disabled={!term.canGenerate || Boolean(busy)} onPress={() => setConfirmRegenerate(true)} testID="fulfillment-term-regenerate" />
+                    )}
+                  </>
+                )}
+              </View>
+              {confirmRegenerate ? <Text style={[styles.cardText, {color: colors.textSecondary}]}>A versão atual fica no histórico do envio.</Text> : null}
+            </View>
+          );
+        })()}
 
         <Text style={[styles.cardTitle, {color: colors.text}]}>Histórico do envio</Text>
         {shipment.history.map((entry, index) => (
