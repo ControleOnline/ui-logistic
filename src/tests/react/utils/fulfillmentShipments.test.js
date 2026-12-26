@@ -56,7 +56,8 @@ describe('fulfillment shipments helpers', () => {
   });
 
   it('offers only forward moves while the shipment is open', () => {
-    expect(shipments.nextStageActions('created').moves).toEqual(['preparing', 'in_transit', 'awaiting_receipt']);
+    expect(shipments.nextStageActions('created').moves).toEqual(['preparing', 'awaiting_pickup', 'in_transit', 'awaiting_receipt']);
+    expect(shipments.nextStageActions('awaiting_pickup').moves).toEqual(['in_transit', 'awaiting_receipt']);
     expect(shipments.nextStageActions('in_transit')).toMatchObject({moves: ['awaiting_receipt'], canReceive: true, canCancel: true});
     expect(shipments.nextStageActions('received')).toEqual({moves: [], canReceive: false, canCancel: false});
   });
@@ -136,5 +137,25 @@ describe('fulfillment documents', () => {
     expect(boxes[2]).toMatchObject({box: 3, boxes: 3, code: '3344', products: 2, units: 5});
     expect(labels.boxLabels(shipment, 0)).toEqual([]);
     expect(labels.boxLabels({...shipment, external_code: null}, 1)[0].code).toBe('ENVIO-12');
+  });
+
+  it('uses the scannable volume codes saved on the shipment (api-platform-integration#534)', () => {
+    const saved = {...shipment, volume_labels: [{code: 'FULL-12-1-2'}, {code: 'FULL-12-2-2'}]};
+    const boxes = labels.boxLabels(saved, '5');
+    expect(boxes).toHaveLength(2);
+    expect(boxes[1]).toMatchObject({box: 2, boxes: 2, scanCode: 'FULL-12-2-2', code: '3344'});
+    expect(labels.boxLabels(shipment, '1')[0].scanCode).toBeNull();
+  });
+
+  it('turns the pickup/NF-e card into the PATCH body and back', () => {
+    const real = {logistics: {pickup_date: '2026-12-29', origin: 'Guarulhos', destination_center: 'Centro logístico Perus', transport: 'marketplace_pickup', volumes: 2}, invoice: {number: '123'}};
+    const form = shipments.logisticsForm(real);
+    expect(form).toMatchObject({pickup_date: '2026-12-29', volumes: '2', number: '123', key: ''});
+    const body = shipments.logisticsPayload(form);
+    expect(body.logistics).toEqual({pickup_date: '2026-12-29', pickup_window: null, origin: 'Guarulhos', destination_center: 'Centro logístico Perus', transport: 'marketplace_pickup', volumes: 2});
+    expect(body.invoice).toEqual({number: '123', series: null, key: null, protocol: null});
+    expect(shipments.logisticsPayload({...form, key: '123'}).error).toMatch(/44/);
+    expect(shipments.logisticsPayload({...form, pickup_date: '29/12/2026'}).error).toMatch(/AAAA/);
+    expect(shipments.logisticsSummary(real)).toBe('coleta 29/12/2026 · Coleta do marketplace · sai de Guarulhos · para Centro logístico Perus · 2 volume(s)');
   });
 });

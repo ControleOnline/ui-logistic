@@ -8,11 +8,15 @@ import {
   divergenceOf,
   errorMessage,
   formatDate,
+  logisticsForm,
+  logisticsPayload,
+  logisticsSummary,
   nextStageActions,
   receivedPayload,
   shipmentTitle,
   stageMeta,
   STAGES,
+  TRANSPORTS,
 } from '@controleonline/ui-logistic/src/shared/fulfillmentShipments';
 import {boxCount, productLabels} from '@controleonline/ui-logistic/src/shared/fulfillmentLabels';
 import {
@@ -24,7 +28,7 @@ import {
   printPdf,
 } from './documents';
 import useFulfillmentPalette from './palette';
-import {Badge, Button, Centered, Notice} from './ui';
+import {Badge, Button, Centered, Chip, Notice} from './ui';
 import styles from './styles';
 
 const PANEL_URL = 'https://vendedores.mercadolivre.com.br/';
@@ -43,6 +47,7 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
   const [boxes, setBoxes] = useState('1');
   const [busy, setBusy] = useState('');
   const [feedback, setFeedback] = useState({tone: 'info', text: ''});
+  const [form, setForm] = useState(logisticsForm(null));
 
   const load = useCallback(async () => {
     if (!companyId || !id) return;
@@ -50,6 +55,8 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
       const payload = await api.fetch(`${FULFILLMENT_BASE}/shipments/${id}`, {params: {provider_id: companyId}});
       setState({status: 'ready', shipment: payload.shipment, message: ''});
       setExternalCode(payload.shipment?.external_code || '');
+      setForm(logisticsForm(payload.shipment));
+      if (payload.shipment?.logistics?.volumes) setBoxes(String(payload.shipment.logistics.volumes));
     } catch (error) {
       setState({status: 'error', shipment: null, message: errorMessage(error)});
     }
@@ -68,6 +75,8 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
       const payload = await api.fetch(`${FULFILLMENT_BASE}/shipments/${id}`, {method: 'PATCH', body: {provider_id: companyId, ...body}});
       setState({status: 'ready', shipment: payload.shipment, message: ''});
       setExternalCode(payload.shipment?.external_code || '');
+      setForm(logisticsForm(payload.shipment));
+      if (payload.shipment?.logistics?.volumes) setBoxes(String(payload.shipment.logistics.volumes));
       setReceiving(false);
       setFeedback({tone: 'success', text: doneText});
     } catch (error) {
@@ -76,6 +85,28 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
       setBusy('');
     }
   };
+
+  const saveLogistics = () => {
+    const body = logisticsPayload(form);
+    if (body.error) return setFeedback({tone: 'error', text: body.error});
+    patch(body, 'Coleta e NF-e salvas.');
+  };
+
+  const field = (name, label, props = {}) => (
+    <View key={name}>
+      <Text style={[styles.lineMeta, {color: colors.textSecondary}]}>{label}</Text>
+      <TextInput
+      testID={`fulfillment-${name}`}
+      accessibilityLabel={label}
+      placeholder={label}
+      placeholderTextColor={colors.textSecondary}
+      value={form[name]}
+      onChangeText={value => setForm(previous => ({...previous, [name]: value}))}
+      style={[styles.input, {borderColor: colors.border, color: colors.text, backgroundColor: colors.surface}]}
+      {...props}
+      />
+    </View>
+  );
 
   const confirmReceipt = () => {
     const received = receivedPayload(shipment.items, typed);
@@ -138,6 +169,7 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
         <Text style={[styles.subtitle, {color: colors.textSecondary}]}>
           {`Registrado em ${formatDate(shipment.date)} · destino: ${shipment.destination || 'depósito do marketplace'} · ${shipment.units} unidade(s)${shipment.received_units != null ? ` enviada(s), ${shipment.received_units} recebida(s)` : ''}`}
         </Text>
+        {logisticsSummary(shipment) ? <Text style={[styles.subtitle, {color: colors.text}]} testID="fulfillment-logistics-summary">{logisticsSummary(shipment)}</Text> : null}
         {shipment.note ? <Text style={[styles.cardText, {color: colors.text}]}>{shipment.note}</Text> : null}
         {feedback.text ? <Notice colors={colors} tone={feedback.tone === 'error' ? 'error' : feedback.tone === 'success' ? 'success' : 'info'}><Text style={[styles.cardText, {color: colors.text}]}>{feedback.text}</Text></Notice> : null}
 
@@ -160,6 +192,25 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
             </View>
           </Notice>
         ) : null}
+
+        <Text style={[styles.cardTitle, {color: colors.text}]}>Coleta e NF-e de transferência</Text>
+        <View style={styles.chips}>
+          {Object.entries(TRANSPORTS).map(([key, label]) => (
+            <Chip key={key} label={label} selected={form.transport === key} colors={colors} onPress={() => setForm(previous => ({...previous, transport: previous.transport === key ? '' : key}))} testID={`fulfillment-transport-${key}`} />
+          ))}
+        </View>
+        {field('pickup_date', 'Data da coleta (AAAA-MM-DD)')}
+        {field('pickup_window', 'Horário da coleta (opcional)')}
+        {field('origin', 'Sai de (ex.: Guarulhos)')}
+        {field('destination_center', 'Centro logístico de destino (ex.: Perus)')}
+        {field('volumes', 'Volumes (caixas)', {keyboardType: 'number-pad'})}
+        {field('number', 'Número da NF-e de transferência', {keyboardType: 'number-pad'})}
+        {field('series', 'Série', {keyboardType: 'number-pad'})}
+        {field('key', 'Chave de acesso (44 dígitos)', {keyboardType: 'number-pad'})}
+        {field('protocol', 'Protocolo de autorização', {keyboardType: 'number-pad'})}
+        <View style={styles.actions}>
+          <Button label="Salvar coleta e NF-e" colors={colors} disabled={busy === 'patch'} onPress={saveLogistics} testID="fulfillment-logistics-save" />
+        </View>
 
         <Text style={[styles.cardTitle, {color: colors.text}]}>Produtos</Text>
         {shipment.items.map(item => (
@@ -235,6 +286,7 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
               <TextInput
                 accessibilityLabel="Quantidade de volumes"
                 keyboardType="number-pad"
+                editable={!shipment.volume_labels?.length}
                 value={boxes}
                 onChangeText={value => setBoxes(value.replace(/[^0-9]/g, ''))}
                 style={[styles.qtyInput, {borderColor: colors.border, color: colors.text, backgroundColor: colors.surface}]}
