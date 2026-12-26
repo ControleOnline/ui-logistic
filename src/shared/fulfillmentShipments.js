@@ -249,3 +249,21 @@ export const logisticsSummary = shipment => {
   if (logistics.volumes) parts.push(`${logistics.volumes} volume(s)`);
   return parts.join(' · ');
 };
+
+// Courier pickup term (api-platform-integration#145): state of the card and the body of the generation.
+export const termState = shipment => {
+  const term = shipment?.term || null;
+  const hasInvoice = Boolean(shipment?.invoice?.number || shipment?.invoice?.key);
+  if (!hasInvoice && !term) return {key: 'no_invoice', label: 'Falta a NF-e de transferência', tone: 'warning', canGenerate: false};
+  if (!term?.contract_id) return {key: 'empty', label: 'Nenhum termo gerado para este envio.', tone: 'info', canGenerate: hasInvoice};
+  if (term.status === 'signed') return {key: 'signed', label: 'Assinado', tone: 'success', canGenerate: hasInvoice, version: term.version};
+  return {key: 'generated', label: 'Aguardando assinatura', tone: 'warning', canGenerate: hasInvoice, version: term.version};
+};
+
+export const courierPayload = courier => {
+  const cpf = String(courier?.cpf || '').replace(/\D/g, '');
+  if (cpf && cpf.length !== 11) return {error: 'O CPF tem 11 dígitos.'};
+  const plate = String(courier?.plate || '').toUpperCase().replace(/[\s-]/g, '');
+  if (plate && !/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(plate)) return {error: 'Placa no formato ABC1D23 ou ABC1234.'};
+  return {courier: {name: String(courier?.name || '').trim() || null, cpf: cpf || null, plate: plate || null}};
+};

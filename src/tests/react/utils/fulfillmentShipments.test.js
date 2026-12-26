@@ -158,4 +158,16 @@ describe('fulfillment documents', () => {
     expect(shipments.logisticsPayload({...form, pickup_date: '29/12/2026'}).error).toMatch(/AAAA/);
     expect(shipments.logisticsSummary(real)).toBe('coleta 29/12/2026 · Coleta do marketplace · sai de Guarulhos · para Centro logístico Perus · 2 volume(s)');
   });
+
+  it('shows the state of the courier term and validates the courier (api-platform-integration#145)', () => {
+    expect(shipments.termState({}).key).toBe('no_invoice');
+    expect(shipments.termState({}).canGenerate).toBe(false);
+    expect(shipments.termState({invoice: {number: '1'}})).toMatchObject({key: 'empty', canGenerate: true});
+    expect(shipments.termState({invoice: {number: '1'}, term: {contract_id: 9, version: 2, status: 'awaiting_signature'}})).toMatchObject({key: 'generated', label: 'Aguardando assinatura', version: 2});
+    expect(shipments.termState({invoice: {number: '1'}, term: {contract_id: 9, version: 1, status: 'signed'}}).key).toBe('signed');
+    expect(shipments.courierPayload({name: ' Ana ', cpf: '529.982.247-25', plate: 'abc-1d23'})).toEqual({courier: {name: 'Ana', cpf: '52998224725', plate: 'ABC1D23'}});
+    expect(shipments.courierPayload({})).toEqual({courier: {name: null, cpf: null, plate: null}});
+    expect(shipments.courierPayload({cpf: '123'}).error).toMatch(/11/);
+    expect(shipments.courierPayload({plate: 'AB12'}).error).toMatch(/Placa/);
+  });
 });
