@@ -349,8 +349,9 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
               ) : null}
               <Text style={[styles.cardText, {color: colors.textSecondary}]}>Entregador (opcional; em branco, o termo sai com linhas para preencher à mão).</Text>
               {[['name', 'Nome do entregador', 'default'], ['cpf', 'CPF', 'number-pad'], ['plate', 'Placa do veículo', 'default']].map(([key, label, keyboardType]) => (
+                <View key={key}>
+                <Text style={[styles.lineMeta, {color: colors.textSecondary}]}>{label}</Text>
                 <TextInput
-                  key={key}
                   testID={`fulfillment-courier-${key}`}
                   accessibilityLabel={label}
                   placeholder={label}
@@ -361,6 +362,7 @@ export default function FulfillmentShipmentDetailPage({navigation, route}) {
                   onChangeText={value => setCourier(previous => ({...previous, [key]: value}))}
                   style={[styles.input, {borderColor: colors.border, color: colors.text, backgroundColor: colors.surface}]}
                 />
+                </View>
               ))}
               <View style={styles.actions}>
                 {term.key === 'empty' || term.key === 'no_invoice' ? (
